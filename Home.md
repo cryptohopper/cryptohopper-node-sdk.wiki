@@ -8,6 +8,7 @@ Welcome. This wiki hosts deeper-dive material that doesn't belong in the README:
 - [[Authentication]] — bearer tokens, `x-api-app-key`, env vars
 - [[Error Handling|Error-Handling]] — every error code, when you'll see it, how to recover
 - [[Rate Limits|Rate-Limits]] — 429 retry logic, how to disable, custom back-off
+- [[Recipes]] — copyable patterns: backtest polling, fill detection, custom fetch, serverless tuning
 
 ## Other resources
 
@@ -19,7 +20,7 @@ Welcome. This wiki hosts deeper-dive material that doesn't belong in the README:
 
 ## Sibling SDKs
 
-Every official SDK (Node, Python, Go, Ruby, Rust, PHP, Dart) covers the same 18 API domains with the same error taxonomy and retry model. If you need the same thing in another language, you can port the shape 1:1.
+Every official SDK (Node, Python, Go, Ruby, Rust, PHP, Dart, Swift) covers the same 18 API domains with the same error taxonomy and retry model. If you need the same thing in another language, you can port the shape 1:1.
 
 | Language | Package |
 |---|---|
@@ -29,4 +30,5 @@ Every official SDK (Node, Python, Go, Ruby, Rust, PHP, Dart) covers the same 18 
 | Rust | [`cryptohopper`](https://crates.io/crates/cryptohopper) |
 | PHP | [`cryptohopper/sdk`](https://packagist.org/packages/cryptohopper/sdk) |
 | Dart / Flutter | [`cryptohopper`](https://pub.dev/packages/cryptohopper) |
+| Swift | [SwiftPM](https://github.com/cryptohopper/cryptohopper-swift-sdk) |
 | CLI | [`@cryptohopper/cli`](https://www.npmjs.com/package/@cryptohopper/cli) + [binaries](https://github.com/cryptohopper/cryptohopper-cli/releases) |
