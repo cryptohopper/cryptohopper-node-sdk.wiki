@@ -16,6 +16,7 @@ For end-to-end runnable scripts, see [`examples/`](https://github.com/cryptohopp
 - [Use a custom fetch (proxies, instrumentation, mocking)](#use-a-custom-fetch-proxies-instrumentation-mocking)
 - [Tighten timeouts for short-lived serverless invocations](#tighten-timeouts-for-short-lived-serverless-invocations)
 - [Disable the SDK's built-in retry and handle 429 yourself](#disable-the-sdks-built-in-retry-and-handle-429-yourself)
+- [Debug an auth failure end-to-end](#debug-an-auth-failure-end-to-end)
 
 ## Wait for a backtest to finish
 
@@ -215,6 +216,82 @@ try {
 ```
 
 Useful when you have your own queue, want exact backoff control, or are running inside something that already does retries (a job runner, a workflow engine).
+
+## Debug an auth failure end-to-end
+
+If the SDK is returning 401/403/`UNAUTHORIZED`/`FORBIDDEN`, this checklist tells you exactly *why* — most commonly: token typo, expired token, IP not on the OAuth-app allowlist, or wrong SDK version.
+
+```ts
+import { CryptohopperClient, CryptohopperError, CURRENT_VERSION } from "@cryptohopper/sdk";
+
+async function debugAuth(): Promise<void> {
+  const token = process.env.CRYPTOHOPPER_TOKEN ?? "";
+
+  // 1. SDK version sanity check. Earlier alphas sent the wrong auth header
+  //    (Authorization: Bearer instead of access-token); 0.4.0-alpha.2+ is fixed.
+  console.log(`SDK version: ${CURRENT_VERSION}`);
+  if (CURRENT_VERSION === "0.4.0-alpha.1") {
+    console.warn("⚠ You're on 0.4.0-alpha.1, which sent the wrong auth header. Upgrade to alpha.2+.");
+  }
+
+  // 2. Token shape sanity check — Cryptohopper bearer tokens are 40 chars.
+  console.log(`Token length: ${token.length} (expected 40)`);
+  if (token.length === 0) {
+    console.error("✗ CRYPTOHOPPER_TOKEN is empty. Set it from your Cryptohopper developer dashboard.");
+    return;
+  }
+
+  const ch = new CryptohopperClient({ apiKey: token, maxRetries: 0 });
+
+  // 3. The minimal authenticated probe.
+  try {
+    const me = await ch.user.get();
+    console.log(`✓ Authenticated. User: ${me.username ?? me.email ?? me.id}`);
+  } catch (e) {
+    if (!(e instanceof CryptohopperError)) throw e;
+
+    console.error(`✗ ${e.code} (HTTP ${e.status}): ${e.message}`);
+
+    if (e.ipAddress) {
+      console.error(`  Cryptohopper saw your IP as: ${e.ipAddress}`);
+      console.error(`  → If your OAuth app has IP allowlisting, add this IP to the allowlist.`);
+    }
+
+    if (e.code === "UNAUTHORIZED") {
+      console.error(`  → Token rejected. Either it's expired, revoked, or never existed.`);
+      console.error(`  → Re-issue at https://www.cryptohopper.com developer dashboard.`);
+    } else if (e.code === "FORBIDDEN") {
+      console.error(`  → Token is valid but lacks the required scope, or your IP is blocked.`);
+      console.error(`  → Check the OAuth app's scopes in the developer dashboard.`);
+    } else if (e.code === "UNKNOWN" && e.status === 405 && /Missing Authentication Token/.test(e.message)) {
+      console.error(`  → AWS API Gateway rejected the request — likely the SDK is sending the wrong auth header.`);
+      console.error(`  → Confirm SDK version is 0.4.0-alpha.2 or later.`);
+    }
+  }
+}
+
+await debugAuth();
+```
+
+Pipe through `npx tsx debug-auth.ts` (or compile via `tsc`). The output gives you the next action in plain English. The full output looks like:
+
+```
+SDK version: 0.4.0-alpha.2
+Token length: 40 (expected 40)
+✓ Authenticated. User: alice
+```
+
+Or, on failure:
+
+```
+SDK version: 0.4.0-alpha.2
+Token length: 40 (expected 40)
+✗ FORBIDDEN (HTTP 403): IP address mismatch
+  Cryptohopper saw your IP as: 203.0.113.42
+  → If your OAuth app has IP allowlisting, add this IP to the allowlist.
+```
+
+Save it as `examples/debug-auth.ts` once you have a setup that needs to be re-checked periodically.
 
 ## See also
 
