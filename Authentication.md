@@ -1,6 +1,6 @@
 # Authentication
 
-Every SDK request (except a handful of public endpoints like `/exchange/ticker` and `/market/homepage`) requires an OAuth2 bearer token:
+Every SDK request requires an OAuth2 bearer token (the AWS API Gateway in front of the production API rejects every unauthenticated call as of today, including conceptually-"public" market-data routes):
 
 ```
 Authorization: Bearer <40-char token>
